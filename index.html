@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GIF Maker">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="GIF Maker">
+<meta name="description" content="在 iPhone 上本地将视频转换为 GIF。">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Video → GIF 转换器 · iPhone 版</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+SC:wght@300;400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #00e5ff;
+    --accent2: #ff3d71;
+    --accent3: #a259ff;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --success: #00c896;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(0,229,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(162,89,255,0.05) 0%, transparent 50%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  header .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: 0.7;
+  }
+
+  header h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 60%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 10px;
+    font-weight: 300;
+  }
+
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 32px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 16px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tab-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .tab-btn .badge {
+    font-size: 9px;
+    background: var(--accent3);
+    color: white;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .panel {
+    display: none;
+    width: 100%;
+    max-width: 600px;
+    animation: fadeIn 0.3s ease;
+  }
+  .panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* === UPLOAD ZONE === */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 48px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--surface);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .upload-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(0,229,255,0.04) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    box-shadow: 0 0 30px rgba(0,229,255,0.08);
+  }
+
+  .upload-zone:hover::before, .upload-zone.drag-over::before { opacity: 1; }
+
+  .upload-icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+
+  .upload-zone h3 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .upload-zone p {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .mobile-note {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(0,229,255,0.18);
+    background: rgba(0,229,255,0.05);
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .mobile-note strong {
+    color: var(--accent);
+  }
+
+  /* === SETTINGS === */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .setting-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .setting-card label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .setting-card input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .setting-card .val {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+
+  .setting-card select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+  }
+
+  /* === VIDEO PREVIEW === */
+  .video-preview {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 16px 0;
+    display: none;
+  }
+
+  .video-preview.show { display: block; }
+
+  .video-preview video {
+    width: 100%;
+    border-radius: 10px;
+    background: #000;
+    max-height: 300px;
+  }
+
+  .video-meta {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .meta-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+  }
+
+  .meta-chip span { color: var(--text); }
+
+  /* === TRIM CONTROLS === */
+  .trim-controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+  }
+
+  .trim-controls label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .trim-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .trim-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent2);
+  }
+
+  .trim-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  .trim-warning {
+    font-size: 12px;
+    color: var(--accent2);
+    margin-top: 8px;
+    display: none;
+  }
+  .trim-warning.show { display: block; }
+
+  /* === CONVERT BTN === */
+  .convert-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 100%);
+    border: none;
+    border-radius: 12px;
+    color: #000;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Noto Sans SC', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  .convert-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(0,229,255,0.25); }
+  .convert-btn:active { transform: translateY(0); }
+  .convert-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* === PROGRESS === */
+  .progress-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 16px 0;
+    display: none;
+  }
+
+  .progress-section.show { display: block; }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  .progress-label .status { color: var(--accent); font-family: 'Space Mono', monospace; }
+  .progress-label .pct { color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  .progress-bar-wrap {
+    background: var(--surface2);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 99px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  /* === GIF OUTPUT === */
+  .gif-output {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 16px 0;
+    display: none;
+    text-align: center;
+  }
+
+  .gif-output.show { display: block; }
+
+  .gif-output img {
+    max-width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .gif-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .btn-download {
+    flex: 1;
+    padding: 12px;
+    background: var(--success);
+    border: none;
+    border-radius: 10px;
+    color: #000;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .btn-download:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,200,150,0.3); }
+
+  .btn-reset {
+    padding: 12px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Noto Sans SC', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .btn-reset:hover { color: var(--text); border-color: var(--text); }
+
+  /* === AI PANEL === */
+  .ai-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ai-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent2), var(--accent));
+  }
+
+  .ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(162,89,255,0.1);
+    border: 1px solid rgba(162,89,255,0.3);
+    border-radius: 99px;
+    padding: 4px 12px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: var(--accent3);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 16px;
+  }
+
+  .ai-badge::before { content: '✦'; }
+
+  .ai-panel h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .ai-panel > p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  .ai-form-group {
+    margin-bottom: 14px;
+  }
+
+  .ai-form-group label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .ai-upload {
+    border: 2px dashed rgba(162,89,255,0.3);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    background: rgba(162,89,255,0.04);
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .ai-upload:hover { border-color: var(--accent3); background: rgba(162,89,255,0.08); }
+
+  .ai-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  .ai-upload p { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .ai-upload .icon { font-size: 28px; }
+
+  .ai-upload.has-file { border-style: solid; border-color: var(--accent3); }
+  .ai-upload.has-file p { color: var(--accent3); }
+
+  .ai-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 12px;
+    font-size: 14px;
+    font-family: 'Noto Sans SC', sans-serif;
+    resize: vertical;
+    min-height: 90px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  .ai-textarea:focus { border-color: var(--accent3); }
+  .ai-textarea::placeholder { color: var(--muted); }
+
+  .ai-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent3) 0%, var(--accent2) 100%);
+    border: none;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Noto Sans SC', sans-serif;
+    cursor: not-allowed;
+    opacity: 0.5;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+
+  .coming-soon-overlay {
+    background: var(--surface);
+    border: 1px dashed rgba(162,89,255,0.3);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .coming-soon-overlay .icon { font-size: 20px; flex-shrink: 0; }
+
+  .coming-soon-overlay p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .coming-soon-overlay strong { color: var(--accent3); font-weight: 700; }
+
+  /* === ERROR === */
+  .error-msg {
+    background: rgba(255,61,113,0.1);
+    border: 1px solid rgba(255,61,113,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--accent2);
+    margin: 12px 0;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  /* === GIF INFO === */
+  .gif-info {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    justify-content: center;
+  }
+
+  footer {
+    margin-top: 48px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 24px 16px 32px; }
+    header { margin-bottom: 32px; }
+    .upload-zone { padding: 32px 18px; }
+    .convert-btn, .btn-download, .btn-reset, .ai-btn { min-height: 48px; }
+    .settings-grid { grid-template-columns: 1fr; }
+    .tabs { flex-direction: column; }
+    .gif-actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GIF Maker Studio</div>
+  <h1>视频转 GIF</h1>
+  <p>将 iPhone 视频或相册片段转换为 GIF 动图</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('convert')">
+    🎬 视频转 GIF
+  </button>
+  <button class="tab-btn" onclick="switchTab('ai')">
+    ✦ AI 生成视频转 GIF
+    <span class="badge">即将推出</span>
+  </button>
+</div>
+
+<!-- ===== TAB 1: 视频转GIF ===== -->
+<div class="panel active" id="panel-convert">
+
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" accept="video/*" capture="environment" id="videoInput" onchange="handleVideoFile(this.files[0])">
+    <div class="upload-icon">🎥</div>
+    <h3>点击选择视频</h3>
+    <p>支持从 iPhone 相册选择，或直接拍摄视频<br>建议 5 秒内短视频，生成速度更快</p>
+    <div class="mobile-note">
+      <strong>iPhone 提示：</strong>生成完成后点击“保存 / 分享 GIF”，可直接分享到“照片”或“存储到文件”。
+    </div>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="video-preview" id="videoPreview">
+    <video id="videoEl" controls muted playsinline></video>
+    <div class="video-meta">
+      <div class="meta-chip">时长 <span id="metaDuration">—</span></div>
+      <div class="meta-chip">分辨率 <span id="metaRes">—</span></div>
+      <div class="meta-chip">文件 <span id="metaSize">—</span></div>
+    </div>
+  </div>
+
+  <div class="trim-controls" id="trimControls" style="display:none">
+    <label>截取范围（最长 5 秒）</label>
+    <div class="trim-row">
+      <span style="font-size:12px;color:var(--muted);font-family:Space Mono,monospace">起始</span>
+      <input type="range" id="trimStart" min="0" max="100" value="0" step="0.1" oninput="updateTrim()">
+      <span class="trim-val" id="startVal">0.0s</span>
+    </div>
+    <div class="trim-row" style="margin-top:8px">
+      <span style="font-size:12px;color:var(--muted);font-family:Space Mono,monospace">结束</span>
+      <input type="range" id="trimEnd" min="0" max="100" value="100" step="0.1" oninput="updateTrim()">
+      <span class="trim-val" id="endVal">5.0s</span>
+    </div>
+    <div class="trim-warning" id="trimWarning">⚠️ 已超过 5 秒限制，自动截断至 5 秒</div>
+  </div>
+
+  <div class="settings-grid" id="settingsGrid" style="display:none">
+    <div class="setting-card">
+      <label>帧率 (FPS)</label>
+      <input type="range" id="fpsSlider" min="5" max="20" value="10" oninput="document.getElementById('fpsVal').textContent=this.value">
+      <div class="val" id="fpsVal">10</div>
+    </div>
+    <div class="setting-card">
+      <label>缩放宽度 (px)</label>
+      <input type="range" id="scaleSlider" min="160" max="480" value="240" step="16" oninput="document.getElementById('scaleVal').textContent=this.value">
+      <div class="val" id="scaleVal">240</div>
+    </div>
+    <div class="setting-card">
+      <label>画质</label>
+      <select id="qualitySelect">
+        <option value="10">🔥 高质量（慢）</option>
+        <option value="20" selected>⚡ 标准（推荐）</option>
+        <option value="30">🚀 快速（较小）</option>
+      </select>
+    </div>
+    <div class="setting-card">
+      <label>循环次数</label>
+      <select id="loopSelect">
+        <option value="0">无限循环</option>
+        <option value="1">播放 1 次</option>
+        <option value="3">播放 3 次</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="convert-btn" id="convertBtn" onclick="startConvert()" style="display:none">
+    ▶ 开始生成 GIF
+  </button>
+
+  <div class="progress-section" id="progressSection">
+    <div class="progress-label">
+      <span class="status" id="progressStatus">正在处理...</span>
+      <span class="pct" id="progressPct">0%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+  </div>
+
+  <div class="gif-output" id="gifOutput">
+    <img id="gifImg" src="" alt="Generated GIF">
+    <div class="gif-info">
+      <div class="meta-chip">大小 <span id="gifSize">—</span></div>
+      <div class="meta-chip">尺寸 <span id="gifDims">—</span></div>
+      <div class="meta-chip">帧数 <span id="gifFrames">—</span></div>
+    </div>
+    <div class="gif-actions">
+      <button class="btn-download" onclick="downloadGif()">⬇ 保存 / 分享 GIF</button>
+      <button class="btn-reset" onclick="resetAll()">重新制作</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== TAB 2: AI 生成 ===== -->
+<div class="panel" id="panel-ai">
+  <div class="ai-panel">
+    <div class="ai-badge">AI 驱动</div>
+    <h3>图像 + 文本 → 视频 → GIF</h3>
+    <p>上传一张参考图像，描述你想要的动态效果，AI 视频生成模型将自动生成视频并转换为 GIF。</p>
+
+    <div class="ai-form-group">
+      <label>参考图像</label>
+      <div class="ai-upload" id="aiUploadZone">
+        <input type="file" accept="image/*" id="aiImageInput" onchange="handleAiImage(this.files[0])">
+        <div class="icon">🖼️</div>
+        <p id="aiUploadText">点击上传图像（JPG / PNG / WebP）</p>
+      </div>
+    </div>
+
+    <div class="ai-form-group">
+      <label>动效描述提示词</label>
+      <textarea class="ai-textarea" id="aiPrompt" placeholder="例如：一只猫在阳光下慵懒地伸展，背景有微风吹过花瓣…"></textarea>
+    </div>
+
+    <div class="ai-form-group">
+      <label>视频时长</label>
+      <select class="ai-textarea" style="height:auto;padding:10px 12px;min-height:unset">
+        <option>3 秒</option>
+        <option selected>5 秒</option>
+      </select>
+    </div>
+
+    <button class="ai-btn">✦ AI 生成并转换 GIF</button>
+
+    <div class="coming-soon-overlay">
+      <div class="icon">🔧</div>
+      <p>
+        <strong>接口已预留，功能开发中</strong><br>
+        此模块将接入视频生成模型（如 Sora / Kling / Wan2.1 等），通过图像 + 文本提示词生成视频，再自动转换为 GIF。完成接入后此按钮将自动激活。
+      </p>
+    </div>
+  </div>
+</div>
+
+<footer>GIF Maker Studio · 纯本地处理，视频不会上传至服务器 · 已优化 iPhone Safari · 支持添加到主屏幕</footer>
+
+<!-- GIF encoder: fully inline, no external dependencies -->
+
+<script>
+// ==================== STATE ====================
+let videoFile = null;
+let videoDuration = 0;
+let gifBlob = null;
+let gifWorkerUrl = null;
+let videoObjectUrl = null;
+let gifObjectUrl = null;
+
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+applyMobileDefaults();
+
+// ==================== TABS ====================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', (i === 0 && name === 'convert') || (i === 1 && name === 'ai'));
+  });
+  document.getElementById('panel-convert').classList.toggle('active', name === 'convert');
+  document.getElementById('panel-ai').classList.toggle('active', name === 'ai');
+}
+
+// ==================== DRAG & DROP ====================
+const zone = document.getElementById('uploadZone');
+zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+zone.addEventListener('drop', e => {
+  e.preventDefault();
+  zone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('video/')) handleVideoFile(f);
+  else showError('请上传视频文件');
+});
+
+// ==================== VIDEO LOAD ====================
+function handleVideoFile(file) {
+  if (!file) return;
+  videoFile = file;
+  showError('');
+
+  cleanupObjectUrl('video');
+  const url = URL.createObjectURL(file);
+  videoObjectUrl = url;
+  const vid = document.getElementById('videoEl');
+  vid.src = url;
+
+  vid.onloadedmetadata = () => {
+    videoDuration = vid.duration;
+    document.getElementById('metaDuration').textContent = videoDuration.toFixed(1) + 's';
+    document.getElementById('metaSize').textContent = (file.size / 1024 / 1024).toFixed(1) + ' MB';
+
+    // wait for actual size
+    vid.currentTime = 0.01;
+  };
+
+  vid.onseeked = () => {
+    if (document.getElementById('metaRes').textContent === '—') {
+      document.getElementById('metaRes').textContent = vid.videoWidth + '×' + vid.videoHeight;
+    }
+  };
+
+  vid.oncanplay = () => {
+    document.getElementById('videoPreview').classList.add('show');
+    document.getElementById('trimControls').style.display = 'block';
+    document.getElementById('settingsGrid').style.display = 'grid';
+    document.getElementById('convertBtn').style.display = 'block';
+    document.getElementById('gifOutput').classList.remove('show');
+
+    // Reset trim
+    const maxT = Math.min(videoDuration, 5);
+    document.getElementById('trimStart').value = 0;
+    document.getElementById('trimEnd').value = 100;
+    document.getElementById('startVal').textContent = '0.0s';
+    document.getElementById('endVal').textContent = maxT.toFixed(1) + 's';
+    updateTrim();
+  };
+}
+
+function updateTrim() {
+  const dur = videoDuration;
+  const s = parseFloat(document.getElementById('trimStart').value) / 100 * dur;
+  const e = parseFloat(document.getElementById('trimEnd').value) / 100 * dur;
+  const clampedE = Math.min(e, s + 5);
+
+  document.getElementById('startVal').textContent = s.toFixed(1) + 's';
+  document.getElementById('endVal').textContent = clampedE.toFixed(1) + 's';
+  document.getElementById('trimWarning').classList.toggle('show', (e - s) > 5);
+}
+
+function getTrimTimes() {
+  const dur = videoDuration;
+  const s = parseFloat(document.getElementById('trimStart').value) / 100 * dur;
+  const e = parseFloat(document.getElementById('trimEnd').value) / 100 * dur;
+  return { start: s, end: Math.min(e, s + 5) };
+}
+
+// ==================== CONVERT ====================
+async function startConvert() {
+  if (!videoFile) return showError('请先选择视频文件');
+  const { start, end } = getTrimTimes();
+  if (end <= start) return showError('截取范围无效，请重新设置');
+
+  const fps = getRecommendedFps();
+  const width = getRecommendedWidth();
+  const quality = parseInt(document.getElementById('qualitySelect').value);
+
+  document.getElementById('convertBtn').disabled = true;
+  document.getElementById('gifOutput').classList.remove('show');
+  showProgress(true);
+  setProgress(0, '正在初始化...');
+
+  try {
+    await extractAndEncode({ start, end, fps, width, quality });
+  } catch(err) {
+    showError('转换失败：' + err.message);
+    showProgress(false);
+    document.getElementById('convertBtn').disabled = false;
+  }
+}
+
+async function extractAndEncode({ start, end, fps, width, quality }) {
+  const vid = document.getElementById('videoEl');
+  const duration = end - start;
+  const frameCount = Math.round(duration * fps);
+  const delay = Math.round(1000 / fps);
+
+  // Compute canvas height preserving aspect ratio
+  const aspect = vid.videoHeight / vid.videoWidth;
+  const height = Math.round(width * aspect);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // Collect frames
+  const frames = [];
+  setProgress(5, '正在提取帧...');
+
+  for (let i = 0; i < frameCount; i++) {
+    const t = start + (i / frameCount) * duration;
+    await seekTo(vid, t);
+    ctx.drawImage(vid, 0, 0, width, height);
+    frames.push(ctx.getImageData(0, 0, width, height));
+    setProgress(5 + Math.round((i / frameCount) * 55), `提取帧 ${i+1} / ${frameCount}`);
+  }
+
+  setProgress(60, '正在编码 GIF...');
+
+  // Pure inline GIF encoder — no external dependencies, no Worker CORS issues
+  const gifBytes = await encodeGIF(frames, width, height, delay, (p) => {
+    setProgress(60 + Math.round(p * 38), `编码中 ${Math.round(p * 100)}%`);
+  });
+
+  gifBlob = new Blob([gifBytes], { type: 'image/gif' });
+  cleanupObjectUrl('gif');
+  const url = URL.createObjectURL(gifBlob);
+  gifObjectUrl = url;
+  const img = document.getElementById('gifImg');
+  img.src = url;
+
+  document.getElementById('gifSize').textContent = (gifBlob.size / 1024).toFixed(0) + ' KB';
+  document.getElementById('gifDims').textContent = width + '×' + height;
+  document.getElementById('gifFrames').textContent = frameCount + ' 帧';
+
+  frames.length = 0;
+
+  setProgress(100, '完成！');
+  await new Promise(r => setTimeout(r, 400));
+  showProgress(false);
+  document.getElementById('gifOutput').classList.add('show');
+  document.getElementById('convertBtn').disabled = false;
+}
+
+function seekTo(vid, t) {
+  return new Promise(resolve => {
+    const onSeeked = () => { vid.removeEventListener('seeked', onSeeked); resolve(); };
+    vid.addEventListener('seeked', onSeeked);
+    vid.currentTime = t;
+  });
+}
+
+// ==================== DOWNLOAD ====================
+async function downloadGif() {
+  if (!gifBlob) return;
+  const fileName = 'output_' + Date.now() + '.gif';
+
+  if (navigator.share && typeof File !== 'undefined') {
+    try {
+      const gifFile = new File([gifBlob], fileName, { type: 'image/gif' });
+      const canShareFile = !navigator.canShare || navigator.canShare({ files: [gifFile] });
+      if (canShareFile) {
+        await navigator.share({
+          files: [gifFile],
+          title: 'GIF 导出',
+          text: '已生成 GIF，可直接保存或分享'
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        console.warn('Share failed, fallback to download:', err);
+      } else {
+        return;
+      }
+    }
+  }
+
+  const a = document.createElement('a');
+  a.href = gifObjectUrl || URL.createObjectURL(gifBlob);
+  a.download = fileName;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  if (IS_IOS) {
+    showError('如果没有直接保存，请在新页面中长按 GIF，再选择“存储到照片”或“存储到文件”。');
+    window.open(a.href, '_blank');
+  }
+}
+
+// ==================== RESET ====================
+function resetAll() {
+  videoFile = null;
+  gifBlob = null;
+  cleanupObjectUrl('video');
+  cleanupObjectUrl('gif');
+  document.getElementById('videoInput').value = '';
+  document.getElementById('videoEl').removeAttribute('src');
+  document.getElementById('videoEl').load();
+  document.getElementById('gifImg').src = '';
+  document.getElementById('videoPreview').classList.remove('show');
+  document.getElementById('trimControls').style.display = 'none';
+  document.getElementById('settingsGrid').style.display = 'none';
+  document.getElementById('convertBtn').style.display = 'none';
+  document.getElementById('convertBtn').disabled = false;
+  document.getElementById('gifOutput').classList.remove('show');
+  showProgress(false);
+  showError('');
+}
+
+// ==================== UI HELPERS ====================
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.classList.toggle('show', !!msg);
+}
+
+function showProgress(show) {
+  document.getElementById('progressSection').classList.toggle('show', show);
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressStatus').textContent = label;
+}
+
+function applyMobileDefaults() {
+  if (!IS_IOS) return;
+  const apply = () => {
+    document.getElementById('fpsSlider').value = 8;
+    document.getElementById('fpsVal').textContent = '8';
+    document.getElementById('scaleSlider').value = 240;
+    document.getElementById('scaleVal').textContent = '240';
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', apply);
+  } else {
+    apply();
+  }
+}
+
+function getRecommendedFps() {
+  const chosen = parseInt(document.getElementById('fpsSlider').value, 10);
+  if (!IS_IOS) return chosen;
+  return Math.min(chosen, 10);
+}
+
+function getRecommendedWidth() {
+  const chosen = parseInt(document.getElementById('scaleSlider').value, 10);
+  if (!IS_IOS) return chosen;
+  return Math.min(chosen, 320);
+}
+
+function cleanupObjectUrl(kind) {
+  if (kind === 'video' && videoObjectUrl) {
+    URL.revokeObjectURL(videoObjectUrl);
+    videoObjectUrl = null;
+  }
+  if (kind === 'gif' && gifObjectUrl) {
+    URL.revokeObjectURL(gifObjectUrl);
+    gifObjectUrl = null;
+  }
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(err => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+
+// ==================== INLINE GIF ENCODER ====================
+// Pure JS implementation — no Worker, no CORS, works from file:// and any origin.
+// Based on the GIF89a spec with median-cut quantisation (NeuQuant-style octree).
+
+async function encodeGIF(frames, w, h, delay, onProgress) {
+  // Yield to UI every N frames
+  const YIELD_EVERY = 3;
+  const buf = [];
+
+  // --- helpers ---
+  function byte(v) { buf.push(v & 0xff); }
+  function word(v) { buf.push(v & 0xff, (v >> 8) & 0xff); }
+  function bytes(arr) { for (let i = 0; i < arr.length; i++) buf.push(arr[i]); }
+  function str(s) { for (let i = 0; i < s.length; i++) buf.push(s.charCodeAt(i)); }
+
+  // --- GIF Header ---
+  str('GIF89a');
+  word(w); word(h);
+  byte(0xf7);   // GCT flag + color res + sort + GCT size (256 colours)
+  byte(0);      // bg colour index
+  byte(0);      // pixel aspect ratio
+
+  // We'll write a real palette per-frame via local colour table.
+  // Write a dummy global colour table (256 × 3 = 768 bytes, all black)
+  for (let i = 0; i < 768; i++) buf.push(0);
+
+  // --- Netscape loop extension ---
+  byte(0x21); byte(0xff); byte(0x0b);
+  str('NETSCAPE2.0');
+  byte(3); byte(1); word(0); byte(0); // loop forever
+
+  for (let fi = 0; fi < frames.length; fi++) {
+    if (fi % YIELD_EVERY === 0) {
+      onProgress(fi / frames.length);
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    const { data } = frames[fi]; // Uint8ClampedArray RGBA
+
+    // --- Quantise to 256 colours ---
+    const { palette, indexed } = quantise(data, w, h);
+
+    // pad palette to 256 entries
+    const pal = new Uint8Array(768);
+    for (let i = 0; i < palette.length; i++) {
+      pal[i * 3]     = palette[i][0];
+      pal[i * 3 + 1] = palette[i][1];
+      pal[i * 3 + 2] = palette[i][2];
+    }
+
+    // --- Graphic Control Extension ---
+    byte(0x21); byte(0xf9); byte(4);
+    byte(0x00);        // disposal: none
+    word(Math.round(delay / 10)); // delay in 1/100 s
+    byte(0);           // transparent index (none)
+    byte(0);           // block terminator
+
+    // --- Image Descriptor ---
+    byte(0x2c);
+    word(0); word(0);  // left, top
+    word(w); word(h);
+    byte(0x87);        // local colour table flag + size (256)
+
+    // --- Local Colour Table ---
+    bytes(pal);
+
+    // --- Image Data (LZW) ---
+    const lzw = lzwEncode(indexed, 8);
+    byte(8); // LZW minimum code size
+    // write in blocks of max 255 bytes
+    let off = 0;
+    while (off < lzw.length) {
+      const chunk = Math.min(255, lzw.length - off);
+      byte(chunk);
+      for (let j = 0; j < chunk; j++) buf.push(lzw[off + j]);
+      off += chunk;
+    }
+    byte(0); // block terminator
+  }
+
+  byte(0x3b); // GIF trailer
+
+  onProgress(1);
+  return new Uint8Array(buf);
+}
+
+// --- Simple median-cut colour quantiser (max 256 colours) ---
+function quantise(data, w, h) {
+  const pixelCount = w * h;
+
+  // Sample pixels (skip alpha=0)
+  const pixels = [];
+  for (let i = 0; i < pixelCount; i++) {
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    pixels.push([r, g, b]);
+  }
+
+  // Build palette via median cut
+  const palette = medianCut(pixels, 256);
+
+  // Build lookup map (r<<16|g<<8|b) -> index
+  const map = new Map();
+  palette.forEach((c, i) => map.set((c[0] << 16) | (c[1] << 8) | c[2], i));
+
+  // Assign each pixel to nearest palette entry
+  const indexed = new Uint8Array(pixelCount);
+  for (let i = 0; i < pixelCount; i++) {
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    const exact = (r << 16) | (g << 8) | b;
+    if (map.has(exact)) {
+      indexed[i] = map.get(exact);
+    } else {
+      indexed[i] = nearestIndex(r, g, b, palette);
+    }
+  }
+  return { palette, indexed };
+}
+
+function medianCut(pixels, maxColors) {
+  let buckets = [pixels.slice()];
+  while (buckets.length < maxColors) {
+    // Find bucket with largest range
+    let bestBucket = -1, bestRange = -1;
+    for (let i = 0; i < buckets.length; i++) {
+      const range = colorRange(buckets[i]);
+      if (range > bestRange) { bestRange = range; bestBucket = i; }
+    }
+    if (bestRange === 0) break;
+    const bucket = buckets.splice(bestBucket, 1)[0];
+    const channel = dominantChannel(bucket);
+    bucket.sort((a, b) => a[channel] - b[channel]);
+    const mid = Math.floor(bucket.length / 2);
+    buckets.push(bucket.slice(0, mid));
+    buckets.push(bucket.slice(mid));
+  }
+  return buckets.map(avgColor);
+}
+
+function colorRange(pixels) {
+  let minR=255,maxR=0,minG=255,maxG=0,minB=255,maxB=0;
+  for (const [r,g,b] of pixels) {
+    if (r<minR) minR=r; if (r>maxR) maxR=r;
+    if (g<minG) minG=g; if (g>maxG) maxG=g;
+    if (b<minB) minB=b; if (b>maxB) maxB=b;
+  }
+  return Math.max(maxR-minR, maxG-minG, maxB-minB);
+}
+
+function dominantChannel(pixels) {
+  let minR=255,maxR=0,minG=255,maxG=0,minB=255,maxB=0;
+  for (const [r,g,b] of pixels) {
+    if (r<minR) minR=r; if (r>maxR) maxR=r;
+    if (g<minG) minG=g; if (g>maxG) maxG=g;
+    if (b<minB) minB=b; if (b>maxB) maxB=b;
+  }
+  const rr=maxR-minR, rg=maxG-minG, rb=maxB-minB;
+  return rr>=rg && rr>=rb ? 0 : rg>=rb ? 1 : 2;
+}
+
+function avgColor(pixels) {
+  if (!pixels.length) return [0,0,0];
+  let sr=0,sg=0,sb=0;
+  for (const [r,g,b] of pixels) { sr+=r; sg+=g; sb+=b; }
+  const n = pixels.length;
+  return [Math.round(sr/n), Math.round(sg/n), Math.round(sb/n)];
+}
+
+function nearestIndex(r, g, b, palette) {
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < palette.length; i++) {
+    const dr=r-palette[i][0], dg=g-palette[i][1], db=b-palette[i][2];
+    const d = dr*dr + dg*dg + db*db;
+    if (d < bestD) { bestD=d; best=i; }
+  }
+  return best;
+}
+
+// --- LZW encoder for GIF ---
+function lzwEncode(pixels, minCodeSize) {
+  const clearCode = 1 << minCodeSize;
+  const eofCode = clearCode + 1;
+  const out = [];
+  let codeSize = minCodeSize + 1;
+  let nextCode = eofCode + 1;
+  const MAX_CODE = 4096;
+  let bitBuf = 0, bitLen = 0;
+
+  function emitBits(code) {
+    bitBuf |= code << bitLen;
+    bitLen += codeSize;
+    while (bitLen >= 8) { out.push(bitBuf & 0xff); bitBuf >>= 8; bitLen -= 8; }
+  }
+
+  let table = new Map();
+  function reset() {
+    table.clear();
+    for (let i = 0; i < clearCode; i++) table.set(String(i), i);
+    codeSize = minCodeSize + 1;
+    nextCode = eofCode + 1;
+  }
+
+  reset();
+  emitBits(clearCode);
+
+  let prefix = String(pixels[0]);
+  for (let i = 1; i < pixels.length; i++) {
+    const suffix = String(pixels[i]);
+    const key = prefix + ',' + suffix;
+    if (table.has(key)) {
+      prefix = key;
+    } else {
+      emitBits(table.get(prefix));
+      if (nextCode < MAX_CODE) {
+        table.set(key, nextCode++);
+        if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+      } else {
+        emitBits(clearCode);
+        reset();
+      }
+      prefix = suffix;
+    }
+  }
+  emitBits(table.get(prefix));
+  emitBits(eofCode);
+  if (bitLen > 0) out.push(bitBuf & 0xff);
+  return out;
+}
+
+// ==================== AI PANEL (stub) ====================
+function handleAiImage(file) {
+  if (!file) return;
+  const zone = document.getElementById('aiUploadZone');
+  zone.classList.add('has-file');
+  document.getElementById('aiUploadText').textContent = '✓ ' + file.name;
+}
+
+/*
+ * ============================================================
+ *  AI VIDEO GENERATION INTERFACE — RESERVED (NOT IMPLEMENTED)
+ * ============================================================
+ * 
+ * async function generateVideoFromImageAndText(imageFile, promptText, durationSec) {
+ *   // TODO: Call video generation API (e.g. Kling, Sora, Wan2.1, etc.)
+ *   // Expected flow:
+ *   //   1. Upload imageFile to model endpoint
+ *   //   2. Send promptText + duration params
+ *   //   3. Poll for video generation result URL
+ *   //   4. Download generated video blob
+ *   //   5. Pass to extractAndEncode() to convert to GIF
+ *   //
+ *   // const videoBlob = await callVideoGenAPI({ imageFile, promptText, durationSec });
+ *   // const videoUrl = URL.createObjectURL(videoBlob);
+ *   // ... load into video element, then run extractAndEncode()
+ *
+ *   throw new Error('AI video generation not yet implemented');
+ * }
+ * ============================================================
+ */
+</script>
+
+</body>
+</html>
